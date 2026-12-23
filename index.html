@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>1996년 크리스마스 이브</title>
+<meta name="claude:search" content="An interactive retro Christmas wallpaper for iPhone. A small old American living room, ray traced in Blender and filmed from a high corner on a 1990s camcorder: faded floral wallpaper, a sash window with snow falling outside, a tree with a glowing star, a brick fireplace, a plush Santa doll and a wooden television. Tap the radio to play old carols, your own audio files or jump to a music app; tap the fire, star, Santa, tree or TV to make them react, drag to look around, pinch to zoom. VHS tape look, ambient scene, live background.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0504">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="1996 크리스마스">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0a0504;overflow:hidden;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#msg{position:fixed;inset:auto 24px 18%;text-align:center;color:#e9d3b4;font:17px/1.5 system-ui,sans-serif}
+#radio{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100% - 28px);overflow:auto;padding:14px 16px 16px;background:#22130bf2;color:#f1e2c6;border-radius:16px;box-shadow:0 0 0 1px #6b431f,0 18px 50px #000a;font:16px/1.4 system-ui,"Apple SD Gothic Neo",sans-serif}
+#radio[hidden]{display:none}
+#radio div{display:flex;gap:8px;align-items:center}
+#now{flex:1;min-width:0;margin:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#radio p.k{margin:14px 0 6px;font-size:14px;color:#c9ab7e}
+#radio button,#radio a{flex:1;min-width:0;min-height:46px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px;border:0;border-radius:10px;background:#4a2c16;color:#f1e2c6;font-family:inherit;font-size:14.5px;line-height:1.25;text-decoration:none;cursor:pointer;touch-action:manipulation}
+#radio button[aria-pressed=true]{background:#e2a64e;color:#22130b}
+#radio .s{flex:none;min-width:56px;background:none;box-shadow:inset 0 0 0 1px #6b431f}
+#song{width:100%;box-sizing:border-box;height:46px;margin:0 0 8px;padding:0 12px;border:0;border-radius:10px;background:#f1e2c6;color:#22130b;font:16px system-ui,sans-serif}
+#radio a.go{background:#e2a64e;color:#22130b}
+#find{display:flex;gap:8px}#radio #find input{flex:1;min-width:0;margin:0}#radio #find button{flex:none;min-width:64px;background:#e2a64e;color:#22130b}
+#hits{list-style:none;margin:0;padding:0}#hits li{margin-top:6px}#hits li.m{padding:8px 2px;font-size:15px;color:#c9ab7e}
+#radio #hits button{width:100%;justify-content:flex-start;gap:10px;text-align:left}#hits img{width:38px;height:38px;border-radius:5px;flex:none}#hits span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hits small{display:block;color:#c9ab7e;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+#am-box iframe{display:block;width:100%;margin-top:10px;border:0;border-radius:10px;overflow:hidden;background:#0000}
+#radio :focus-visible{outline:2px solid #ffd58a;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="벽난로와 트리의 별만 켜진 어두운 거실을 방 모서리 위쪽에서 캠코더로 찍은 장면"></canvas>
+<section id="radio" aria-label="라디오" hidden>
+<div><p id="now" aria-live="polite"></p><button id="off" class="s">끄기</button><button id="close" class="s">닫기</button></div>
+<p class="k">Apple Music</p>
+<form id="find"><input id="song" type="text" aria-label="노래 제목, 가수 또는 Apple Music 링크" placeholder="노래, 가수 또는 Apple Music 링크" autocomplete="off" enterkeyhint="search"><button>찾기</button></form>
+<ul id="hits" aria-live="polite"></ul>
+<div id="am-box"></div>
+<p class="k">라디오 방송</p>
+<div><button data-st="0">고요한 밤</button><button data-st="1">징글벨</button><button data-st="2">메리 크리스마스</button></div>
+<p class="k">내 휴대폰의 음악</p>
+<div><button id="mine">음악 파일 고르기</button></div><input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac" multiple hidden>
+<p class="k">다른 앱에서 열기</p>
+<div><a id="sp" target="_blank" rel="noopener">Spotify</a><a id="am" target="_blank" rel="noopener">Apple Music 앱</a><a id="yt" target="_blank" rel="noopener">YouTube Music</a></div>
+</section>
+<p id="msg">테이프를 감는 중…</p>
+<script type="module">
+import * as THREE from 'three';
+
+/* 방은 Blender(Cycles)로 레이트레이싱한 그림이다. 벽난로 빛과 별빛을 따로 렌더링해 두고
+   여기서 밝기를 따로 움직이며 합친다. layers/ 안의 그림: fireA·fireB(불 위치 둘), star,
+   bgfire·bgstar(트리와 산타를 뺀 방), mask(R=산타, G=트리, B=창유리). 장면 원본은 blender/room.py */
+
+/* ───────── 조절하기 쉬운 값들 ───────── */
+const SET = {
+  lines: 480,            // 짧은 변의 화소 수. 낮출수록 더 옛날 화질
+  fps: 30,
+  date: 'DEC. 24 1996',  // 화면에 찍히는 날짜
+  fireLight: 10.5, starLight: 4.6, // 두 빛의 세기. 낮출수록 방이 어두워진다
+  fireRest: 0.5,         // 오래 두었을 때 불의 세기 (0~1)
+  fireFade: 45,          // 불이 사그라드는 속도(초)
+  noise: 0.9,            // 테이프 노이즈
+};
+const CAPTURE = location.hash === '#capture';
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('c'), msg = document.getElementById('msg');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: CAPTURE }); }
+catch (e) { msg.textContent = '이 브라우저에서는 3D 화면을 열 수 없어요.'; throw e; }
+renderer.toneMapping = THREE.NoToneMapping;
+const loader = new THREE.TextureLoader(), names = ['fireA', 'fireB', 'star', 'bgfire', 'bgstar', 'mask'], L = {};
+try {
+  let done = 0;
+  await Promise.all(names.map(async n => { const t = await loader.loadAsync(`layers/${n}.${n === 'mask' ? 'png' : 'jpg'}`); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; L[n] = { value: t }; msg.textContent = `테이프를 감는 중… ${++done}/${names.length}`; }));
+} catch (e) { msg.textContent = '그림을 불러오지 못했어요. 새로고침해 주세요.'; throw e; }
+
+/* 렌더링할 때 쓴 카메라 */
+const FX = -1.42, CAM = new THREE.Vector3(1.76, 2.30, 1.76), AIM = new THREE.Vector3(-.27, .93, -.33), TAN = new THREE.Vector2(.95, 1.15);
+const camera = new THREE.PerspectiveCamera(80, .46, .05, 20); camera.position.copy(CAM); camera.lookAt(AIM);
+const BQ = camera.quaternion.clone(), BI = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(BQ.clone().invert()));
+const bakeUV = p => { const q = p.clone().sub(CAM).applyMatrix3(BI); return new THREE.Vector2(q.x / -q.z / TAN.x * .5 + .5, q.y / -q.z / TAN.y * .5 + .5); };
+const scene = new THREE.Scene();
+const NOISE = `
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.;a*=.5;}return s;}`;
+const uni = { t: { value: 0 }, fire: { value: .85 }, tv: { value: 0 }, mask: null, bi: { value: BI }, cam: { value: CAM }, tn: { value: TAN } }; uni.mask = L.mask;
+const BAKE = `uniform mat3 bi;uniform vec3 cam;uniform vec2 tn;vec2 buv(vec3 d){vec3 q=bi*d;return q.xy/-q.z/tn*.5+.5;}`;
+
+/* ───────── 방: 렌더 레이어 합성 ───────── */
+const room = new THREE.ShaderMaterial({
+  depthTest: false, depthWrite: false,
+  uniforms: { ...uni, ...L, iv: { value: new THREE.Matrix3() }, th: { value: new THREE.Vector2() }, kf: { value: 1 }, ks: { value: 1 }, fm: { value: .5 }, sway: { value: 0 }, sa: { value: 0 },
+    pS: { value: bakeUV(new THREE.Vector3(-.45, .02, .76)) }, tS: { value: bakeUV(new THREE.Vector3(-.45, .55, .76)) }, pT: { value: bakeUV(new THREE.Vector3(0, .1, 0)) }, tT: { value: bakeUV(new THREE.Vector3(0, 1.82, 0)) } },
+  vertexShader: 'uniform mat3 iv;uniform vec2 th;varying vec3 d;void main(){d=iv*vec3(position.xy*th,-1.);gl_Position=vec4(position.xy,1.,1.);}',
+  fragmentShader: NOISE + BAKE + `varying vec3 d;uniform float t;uniform sampler2D fireA,fireB,star,bgfire,bgstar,mask;uniform float kf,ks,fm,sway,sa;uniform vec2 pS,tS,pT,tT;
+  vec3 l(sampler2D s,vec2 p){return pow(texture2D(s,p).rgb,vec3(2.2));}
+  vec3 W(vec2 p){return mix(l(fireA,p),l(fireB,p),fm)*kf+l(star,p)*ks;}
+  vec3 N(vec2 p){return l(bgfire,p)*kf+l(bgstar,p)*ks;}
+  // 창밖: 눈 내리는 밤, 건너편 집에 작은 불 하나
+  float snow(vec2 p,float s,float sp){p*=s;p.y+=t*sp;p.x+=sin(p.y*.35+s)*.45;vec2 i=floor(p),f=fract(p)-.5;float h=h21(i+s);vec2 o=(vec2(h,fract(h*57.3))-.5)*.6;return step(.42,fract(h*91.7))*smoothstep(.16,.05,length(f-o));}
+  vec3 outside(vec3 r){
+    vec3 g=cam+r*((-1.93-cam.z)/r.z);vec3 e=cam+r*((-9.-cam.z)/r.z);
+    vec2 p=vec2(e.x+4.2,e.y+1.35);  // 마당을 내려다보는 각도
+    vec3 c=mix(vec3(.024,.029,.037),vec3(.007,.010,.015),smoothstep(0.,3.,p.y+.5*fbm(p*.6)));
+    float hill=.4+.35*vn(vec2(p.x*.5,3.));
+    vec2 q=(p-vec2(.05,.95))*1.35;
+    float house=step(abs(q.x),1.05)*step(q.y,.75)*step(-.9,q.y);
+    float roof=step(abs(q.x)*.62+(q.y-.75),.80)*step(.7,q.y);float snowcap=roof*step(.66,abs(q.x)*.62+(q.y-.75));
+    float chim=step(abs(q.x+.55),.12)*step(q.y,1.65)*step(.8,q.y);
+    c=mix(c,vec3(.010,.013,.021),max(max(house,roof),chim));c=mix(c,vec3(.062,.072,.090),snowcap);
+    vec2 w=abs(q-vec2(.42,.12));float lit=step(w.x,.19)*step(w.y,.25)*(1.-step(w.x,.018))*(1.-step(w.y,.018));
+    c+=vec3(.40,.15,.022)*lit+vec3(.11,.05,.014)*exp(-dot(q-vec2(.42,.12),q-vec2(.42,.12))*5.);
+    for(int i=0;i<3;i++){float k=float(i);vec2 z=p-vec2(-.95+k*2.15,.25);float tr=step(abs(z.x),(1.9+k*.3-z.y)*.30*(.72+.28*fract(z.y*2.6)))*step(0.,z.y);c=mix(c,vec3(.011,.017,.022)+vec3(.04,.05,.07)*step(.72,fract(z.y*2.6)),tr*.92);}
+    c=mix(c,vec3(.050,.058,.074)*(.75+.4*vn(p*2.)),smoothstep(hill+.05,hill-.05,p.y));
+    c+=vec3(.17,.18,.20)*(snow(g.xy,16.,1.3)*.55+snow(g.xy+3.,26.,1.5)*.4+snow(g.xy+7.,40.,1.6)*.25);
+    vec2 b=abs(g.xy-vec2(-.30,1.55))/vec2(.40,.55);float fr=smoothstep(.62,1.05,max(b.x,b.y)+.32*(fbm(g.xy*14.)-.45)); // 성에
+    return mix(c,vec3(.050,.056,.066),fr*.75);
+  }
+  vec3 comp(vec2 u,vec3 c){ // 아궁이 속은 불꽃이 보이게 어둡게, 트리는 조금 밝게
+    vec3 m=texture2D(mask,u).rgb;vec3 e=cam+d*((-1.42-cam.x)/d.x);
+    float o=smoothstep(.43,.41,abs(e.z+.42))*smoothstep(.67,.65,e.y)*step(.055,e.y)*step(d.x,0.)*(1.-max(m.r,m.g));
+    c*=mix(1.,.20,o);c*=1.+m.g*(1.-smoothstep(.15,.7,max(c.r,c.g)))*.9;
+    return c+(m.b>.004?outside(d)*m.b:vec3(0.));
+  }
+  void main(){
+    vec2 u=buv(d);vec3 c=W(u);vec2 A=vec2(tn.x/tn.y,1.);
+    if(abs(sway)>.0004){ // 트리: 위로 갈수록 크게 휜다
+      float h=clamp((u.y-pT.y)/(tT.y-pT.y),0.,1.15);vec2 w=u-vec2(sway*h*h*.05,0.);
+      float a=texture2D(mask,u).g,b=texture2D(mask,w).g,k=smoothstep(.0004,.006,abs(sway));
+      c=mix(c,mix(mix(c,N(u),a),W(w),b),k);
+    }
+    if(abs(sa)>.0004){   // 산타: 엉덩이를 축으로 뒤뚱거린다
+      vec2 q=(u-pS)*A;float h=clamp(q.y/(tS.y-pS.y),0.,1.2),an=sa*(.25+.75*h);q=mat2(cos(an),sin(an),-sin(an),cos(an))*q;vec2 w=q/A+pS;
+      float a=texture2D(mask,u).r,b=texture2D(mask,w).r,k=smoothstep(.0004,.006,abs(sa));
+      c=mix(c,mix(mix(c,N(u),a),W(w),b),k);
+    }
+    gl_FragColor=vec4(comp(u,c),1.);
+  }` });
+{ const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), room); m.frustumCulled = false; m.renderOrder = -10; scene.add(m); }
+
+/* 불꽃: 아궁이 안에서만 보이고 트리와 산타 뒤로 가려진다 */
+for (const [x, w, h, off] of [[.17, .70, .62, 0], [.24, .64, .56, 5.3], [.31, .50, .42, 11.7]]) {
+  const m = new THREE.ShaderMaterial({ uniforms: { ...uni, off: { value: off } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 v;varying vec3 wp;void main(){v=uv;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader: NOISE + BAKE + `varying vec2 v;varying vec3 wp;uniform float t,fire,off;uniform sampler2D mask;
+    void main(){
+      vec3 r=wp-cam;vec3 e=cam+r*((-1.42-cam.x)/r.x);
+      float in1=smoothstep(.418,.405,abs(e.z+.42))*smoothstep(.655,.635,e.y);
+      vec2 mk=texture2D(mask,buv(r)).rg;float vis=in1*(1.-max(mk.x,mk.y));
+      vec2 p=v;float T=t+off;
+      vec2 cw=vec2(fbm(vec2(p.x*3.+off,p.y*2.2-T*1.5)),fbm(vec2(p.x*3.-off+7.,p.y*2.2-T*1.9)))-.47;
+      float x=(p.x-.5+cw.x*.55*p.y)*2.;
+      float tongues=fbm(vec2(p.x*5.+off*3.+cw.y*.6,T*.9))*1.1+.16;
+      float hgt=mix(.32,1.2,fire)*tongues*(1.-x*x*.85);
+      float n=fbm(vec2(p.x*8.+off+cw.x*2.,p.y*3.6-T*2.9)+cw*1.6);
+      float dd=hgt-p.y+(n-.5)*.5;
+      float a=smoothstep(0.,.36,dd)*smoothstep(1.,.7,abs(x))*(.55+.45*smoothstep(.0,.16,p.y));
+      vec3 c=mix(vec3(1.,.11,.012),vec3(1.,.36,.05),smoothstep(.04,.34,dd));
+      c=mix(c,vec3(1.,.70,.26),smoothstep(.32,.8,dd));
+      gl_FragColor=vec4(c*a*vis*mix(.7,1.5,fire),1.);
+    }` });
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); f.rotation.y = Math.PI / 2; f.position.set(-1.88 + x, .10 + h / 2, -.42); f.renderOrder = 1; scene.add(f);
+}
+/* TV: 누르면 잠깐 켜지는 화면 */
+{
+  const g = new THREE.Group(); g.position.set(.52, 0, -1.24); g.rotation.y = .14; scene.add(g);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.49, .40), new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: NOISE + `varying vec2 v;uniform float t,tv;void main(){
+      vec2 q=(v-.5)*2.;vec2 b=q/sqrt(1.-.13*q.yx*q.yx);float m=smoothstep(1.,.95,abs(b.x))*smoothstep(1.,.95,abs(b.y));
+      float on=smoothstep(0.,.5,tv),line=smoothstep(.04+on*1.3,.0,abs(q.y));
+      float n=h21(floor(v*vec2(120.,96.))+floor(t*24.)*7.13),bar=.5+.5*smoothstep(0.,.25,abs(fract(v.y+t*.23)-.5));
+      gl_FragColor=vec4(vec3(.42,.5,.56)*n*bar*line*on*m*.5*(1.-.35*dot(q,q)*.5),1.);}` }));
+  m.position.set(-.08, .56, .262); g.add(m);
+}
+/* 라디오: 켜면 눈금판에만 은은한 불이 들어온다 */
+const dialU = { on: { value: 0 }, pos: { value: .3 } };
+{
+  const g = new THREE.Group(); g.position.set(.52, 0, -1.24); g.rotation.y = .14; scene.add(g);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.128, .070), new THREE.ShaderMaterial({ uniforms: { ...uni, ...dialU }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 v;uniform float on,pos;void main(){float e=smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x)*smoothstep(0.,.15,v.y)*smoothstep(1.,.85,v.y);float nd=smoothstep(.035,.012,abs(v.x-mix(.1,.9,pos)));
+      gl_FragColor=vec4((vec3(.62,.30,.075)*(.55+.45*v.y)*e*(1.-nd*.6)+vec3(.9,.10,.02)*nd*e)*on,1.);}` }));
+  m.position.set(-.052, .969, .076); g.add(m);
+}
+/* 별 주변의 번짐 */
+const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128;
+{ const g = glowC.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.32)'); r.addColorStop(.6, 'rgba(255,255,255,.07)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+const glowT = new THREE.CanvasTexture(glowC);
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false })); glow.position.set(0, 1.82, 0); glow.renderOrder = 2; scene.add(glow);
+
+/* ───────── 라디오 ─────────
+   1) 내장 방송: 저작권이 끝난 옛 캐럴을 악보로 직접 연주  2) 내 음악 파일  3) 음악 앱으로 곡 검색 넘기기
+   웹 화면은 다른 앱의 재생을 조종할 수 없어서, 3)은 링크로 앱을 여는 데까지만 한다. */
+const N = s => { const m = /^([A-G])(#|b)?(\d)$/.exec(s); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+const CH = { C: [48, 55, 60, 64], F: [41, 53, 57, 60], G: [43, 55, 59, 62], G7: [43, 53, 59, 62], D: [38, 54, 57, 62], E: [40, 52, 56, 59], Am: [45, 57, 60, 64] };
+// 멜로디: 음:박, 화음: 마디마다 하나
+const STATIONS = [
+  { name: '고요한 밤 거룩한 밤', bpm: 84, bar: 3, pickup: 0,
+    mel: 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 C4:3 -:3',
+    ch: 'C C C C G G7 C C F F C C F F C C G G7 C C C G7 C C' },
+  { name: '징글벨', bpm: 176, bar: 4, pickup: 0,
+    mel: 'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4',
+    ch: 'C C C C F C D G C C C C F C G7 C' },
+  { name: '위 위시 유 어 메리 크리스마스', bpm: 138, bar: 3, pickup: 1,
+    mel: 'G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2 G4:1 C5:1 C5:1 C5:1 B4:2 B4:1 C5:1 B4:1 A4:1 G4:2 D5:1 E5:1 D5:1 C5:1 G5:1 G4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:2',
+    ch: 'C F D G E Am G7 C C G D G C C G7 C' },
+];
+for (const s of STATIONS) { let t = 0; s.notes = s.mel.split(' ').map(x => { const [n, d] = x.split(':'), o = { t, d: +d, m: n === '-' ? 0 : N(n) }; t += +d; return o; }); s.len = t; s.chords = s.ch.split(' ').map((c, i) => ({ t: s.pickup + i * s.bar, c: CH[c] })); }
+
+function makeRadio(ac) { // 작은 스피커와 진공관을 거친 소리
+  const node = (t, o) => { const n = ac['create' + t](); for (const k in o) n[k]?.setValueAtTime ? n[k].value = o[k] : n[k] = o[k]; return n; };
+  const inp = node('Gain', { gain: 1 }), hp = node('BiquadFilter', { type: 'highpass', frequency: 240 }), lp = node('BiquadFilter', { type: 'lowpass', frequency: 3700 }), pk = node('BiquadFilter', { type: 'peaking', frequency: 1300, gain: 4, Q: .8 });
+  const ws = node('WaveShaper'), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 1.7 + .08) - .08; } ws.curve = cv;
+  const master = node('Gain', { gain: 0 }), an = node('Analyser', { fftSize: 512 }), rv = node('Convolver'), wet = node('Gain', { gain: .22 });
+  const ir = ac.createBuffer(1, ac.sampleRate * .8, ac.sampleRate), id = ir.getChannelData(0); for (let i = 0; i < id.length; i++) id[i] = (Math.random() * 2 - 1) * Math.exp(-i / id.length * 6) * .5; rv.buffer = ir;
+  inp.connect(hp).connect(lp).connect(pk).connect(ws).connect(master); ws.connect(rv).connect(wet).connect(master); master.connect(an).connect(ac.destination);
+  const nb = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * .5 + (Math.random() < .00012 ? (Math.random() - .5) * 9 : 0);
+  const hiss = node('BufferSource', { buffer: nb, loop: true }), hg = node('Gain', { gain: .018 }); hiss.connect(hg).connect(inp); hiss.start();
+  const tone = (t, m, d, v, type, dec) => { const f = 440 * 2 ** ((m - 69) / 12), g = node('Gain', { gain: 0 }); g.connect(inp); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (dec ? .008 : .12)); if (dec) g.gain.exponentialRampToValueAtTime(v * .04, t + dec); else g.gain.setValueAtTime(v, t + Math.max(.13, d - .1)); g.gain.linearRampToValueAtTime(0, t + (dec || d) + .12);
+    const o = node('Oscillator', { type, frequency: f, detune: Math.sin(t * 1.1) * 5 }); o.connect(g); o.start(t); o.stop(t + (dec || d) + .15); };
+  return { inp, master, an,
+    static(t, d = .45) { hg.gain.cancelScheduledValues(t); hg.gain.setValueAtTime(.34, t); hg.gain.setTargetAtTime(.018, t + d * .6, d * .25); },
+    note(t, m, d) { tone(t, m, d, .20, 'triangle', .5 + d * .9); tone(t, m + 12, d, .075, 'sine', .35 + d * .5); tone(t, m + 24, d, .028, 'sine', .22); },
+    chord(t, c, d, bar) { tone(t, c[0], d, .17, 'triangle', d * .9); c.slice(1).forEach((m, i) => { tone(t, m, d, .030, 'triangle', 0); const s = d / bar; for (let b = 1; b < bar; b++) tone(t + b * s, m, s, .030, 'triangle', s * .8); }); } };
+}
+const radio = { on: false, mode: 'off', st: 0, ac: null, r: null, level: 0, files: [], fi: 0, app: '' };
+function playFrom(s, t0) { radio.song = s; radio.t0 = t0; radio.ni = radio.ci = 0; }
+function pump(now, ahead) { // 앞으로 울릴 음만 조금씩 예약
+  const s = radio.song; if (!s) return; const b = 60 / s.bpm;
+  for (;;) {
+    const n = s.notes[radio.ni], c = s.chords[radio.ci], tn = n ? radio.t0 + n.t * b : 1e9, tc = c ? radio.t0 + c.t * b : 1e9, t = Math.min(tn, tc);
+    if (t === 1e9) { radio.t0 += (s.len + s.bar) * b; radio.ni = radio.ci = 0; if (radio.t0 > now + ahead) return; continue; }
+    if (t > now + ahead) return;
+    if (tn <= tc) { if (n.m) radio.r.note(tn, n.m, n.d * b); radio.ni++; } else { radio.r.chord(tc, c.c, s.bar * b, s.bar); radio.ci++; }
+  }
+}
+let mediaNode = null;
+const ui = document.getElementById('radio'), q = document.getElementById('song'), now_ = document.getElementById('now'), fileIn = document.getElementById('files'), player = new Audio();
+player.loop = false; player.playsInline = true;
+function ensure() {
+  if (radio.ac) { radio.ac.resume(); return; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  radio.ac = new (window.AudioContext || window.webkitAudioContext)(); radio.r = makeRadio(radio.ac); radio.ac.resume();
+  mediaNode = radio.ac.createMediaElementSource(player); mediaNode.connect(radio.r.inp);
+  setInterval(() => { if (radio.mode === 'st') pump(radio.ac.currentTime, 1.2); }, 250);
+}
+const fade = (v, k) => { if (!radio.r) return; const g = radio.r.master.gain, t = radio.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, k); };
+function show() {
+  ui.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', radio.mode === 'st' && +b.dataset.st === radio.st));
+  document.getElementById('mine').setAttribute('aria-pressed', radio.mode === 'file');
+  now_.textContent = radio.mode === 'st' ? '♪ ' + STATIONS[radio.st].name : radio.mode === 'file' ? '♪ ' + radio.files[radio.fi].name.replace(/\.[^.]+$/, '') : radio.mode === 'apple' ? '♪ ' + radio.app : radio.mode === 'app' ? `♪ ${radio.app} 앱에서 재생하세요` : '라디오가 꺼져 있어요';
+  document.getElementById('off').textContent = radio.on ? '끄기' : '켜기';
+}
+function tune(i) { ensure(); box.replaceChildren(); player.pause(); radio.st = i; radio.mode = 'st'; radio.on = true; const t = radio.ac.currentTime; swap(); radio.r.static(t); playFrom(STATIONS[i], t + .55); fade(.9, .05); show(); }
+/* 앞 곡에서 이미 예약된 음이 겹치지 않도록 방송을 바꿀 때 회로를 새로 만든다 */
+function swap() { const old = radio.r; old.master.gain.setTargetAtTime(0, radio.ac.currentTime, .03); setTimeout(() => old.master.disconnect(), 300); radio.r = makeRadio(radio.ac); mediaNode.disconnect(); mediaNode.connect(radio.r.inp); }
+function playFile(i) { ensure(); box.replaceChildren(); if (!radio.files.length) return; swap(); radio.fi = (i + radio.files.length) % radio.files.length; radio.mode = 'file'; radio.on = true; if (radio.url) URL.revokeObjectURL(radio.url); player.src = radio.url = URL.createObjectURL(radio.files[radio.fi]); radio.r.static(radio.ac.currentTime, .3); fade(.95, .05); player.play().catch(() => { now_.textContent = '이 파일은 재생할 수 없어요. 다른 파일을 골라 주세요.'; }); show(); }
+function radioOff() { box.replaceChildren(); radio.on = false; radio.mode = 'off'; player.pause(); fade(0, .06); show(); }
+player.addEventListener('ended', () => playFile(radio.fi + 1));
+const openPanel = v => { ui.hidden = !v; if (v) links(); };
+function tapRadio() { // 전에 듣던 Apple Music 곡이 있으면 그 재생기를, 없으면 캐럴을 켠다
+  if (!radio.on) { let u = ''; try { u = localStorage.getItem('radio-apple') || ''; } catch {} if (embedOf(u)) playApple(u, localStorage.getItem('radio-apple-name') || 'Apple Music'); else tune(radio.st); }
+  openPanel(true);
+}
+/* Apple Music 공식 재생기. 재생 버튼은 재생기 안에서 누른다(브라우저가 자동 재생을 막는다). */
+const box = document.getElementById('am-box'), list = document.getElementById('hits');
+function embedOf(u) { try { const x = new URL(u.trim()); if (x.protocol !== 'https:' || !/^(embed\.|geo\.)?music\.apple\.com$/.test(x.host) || !/^\/[a-z]{2}\/(album|song|playlist|station|artist|music-video)\//.test(x.pathname)) return null; const i = x.searchParams.get('i'); return 'https://embed.music.apple.com' + x.pathname + '?theme=dark' + (i && /^\d+$/.test(i) ? '&i=' + i : ''); } catch { return null; } }
+function playApple(u, name) {
+  const src = embedOf(u); if (!src) return false;
+  player.pause(); fade(0, .05); if (radio.ac) setTimeout(() => radio.mode === 'apple' && radio.ac.suspend(), 250);
+  const f = document.createElement('iframe'); f.title = 'Apple Music 재생기'; f.allow = 'autoplay *; encrypted-media *; fullscreen *; clipboard-write'; f.height = /[?&]i=/.test(src) || /\/song\//.test(src) ? 175 : 300; f.sandbox = 'allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation'; f.src = src; box.replaceChildren(f);
+  radio.mode = 'apple'; radio.on = true; radio.app = name; list.replaceChildren(); show(); ui.scrollTop = 0;
+  try { localStorage.setItem('radio-apple', u); localStorage.setItem('radio-apple-name', name); } catch {}
+  return true;
+}
+const say = t => { const li = document.createElement('li'); li.className = 'm'; li.textContent = t; list.replaceChildren(li); };
+let ask = 0;
+function search(term) { // Apple 공개 검색(iTunes Search API), JSONP 방식.
+  // media=music 을 붙이면 아이폰에서는 음악 앱으로 넘겨 버리고, 한국 스토어는 음악 결과가 0건이다. 그래서 미국 스토어를 entity=song 만으로 찾는다
+  const id = ++ask, cb = '_am' + id, sc = document.createElement('script'); say('찾는 중…');
+  const end = () => { clearTimeout(tm); sc.remove(); window[cb] = () => {}; }, fail = () => { end(); if (id === ask) say('검색하지 못했어요. Apple Music 앱에서 곡의 공유 링크를 복사해 붙여넣어 보세요.'); }, tm = setTimeout(fail, 9000);
+  window[cb] = d => { end(); if (id !== ask) return; const rs = (d.results || []).filter(x => x.kind === 'song' && embedOf(x.trackViewUrl || '')); if (!rs.length) return say('찾은 곡이 없어요. 다른 말로 찾아 보세요.');
+    list.replaceChildren(...rs.slice(0, 6).map(x => { const li = document.createElement('li'), b = document.createElement('button'), im = new Image(), sp = document.createElement('span'), sm = document.createElement('small'); b.type = 'button'; im.alt = ''; if (/^https:\/\//.test(x.artworkUrl100 || '')) im.src = x.artworkUrl100; sp.textContent = x.trackName; sm.textContent = x.artistName; sp.append(sm); b.append(im, sp); b.addEventListener('click', () => playApple(x.trackViewUrl, `${x.trackName} · ${x.artistName}`)); li.append(b); return li; })); };
+  sc.onerror = fail; sc.src = `https://itunes.apple.com/search?country=US&entity=song&limit=12&callback=${cb}&term=${encodeURIComponent(term)}`; document.head.append(sc);
+}
+document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); const v = q.value.trim(); if (!v) return q.focus(); q.blur(); if (/^https?:/.test(v)) { if (!playApple(v, 'Apple Music')) say('Apple Music 링크가 아니에요. 곡이나 재생목록의 공유 링크를 붙여넣어 주세요.'); } else search(v); });
+const APPS = { sp: ['Spotify', t => `https://open.spotify.com/search/${t}`], am: ['Apple Music', t => `https://music.apple.com/kr/search?term=${t}`], yt: ['YouTube Music', t => `https://music.youtube.com/search?q=${t}`] };
+const HOSTS = { sp: /^open\.spotify\.com$/, am: /^(geo\.)?music\.apple\.com$/, yt: /^((music|www|m)\.)?youtube\.com$|^youtu\.be$/ };
+function links() { // 노래 이름이면 검색, 노래 링크면 그 곡을 바로 연다
+  const v = q.value.trim(), t = encodeURIComponent(v || '크리스마스 캐럴'), tip = document.getElementById('tip'); let u = null, own = ''; try { u = new URL(v); if (u.protocol !== 'https:') u = null; } catch {}
+  for (const k in APPS) { const a = document.getElementById(k), hit = u && HOSTS[k].test(u.host); if (hit) own = k; a.href = hit ? u.href : u ? APPS[k][1](encodeURIComponent('크리스마스 캐럴')) : APPS[k][1](t); a.classList.toggle('go', !!hit); }
+  if (tip) tip.textContent = own ? `${APPS[own][0]} 링크예요. 아래 ${APPS[own][0]} 버튼을 누르면 이 곡이 열려요.` : u ? '음악 앱 링크가 아니에요. 노래 이름을 적어 보세요.' : '이 화면에서는 노래가 음악 앱에서 재생돼요.';
+}
+try { q.value = localStorage.getItem('radio-song') || ''; } catch {}
+q.addEventListener('input', () => { links(); try { localStorage.setItem('radio-song', q.value); } catch {} });
+for (const k in APPS) document.getElementById(k).addEventListener('click', () => { box.replaceChildren(); player.pause(); fade(0, .05); radio.mode = 'app'; radio.on = true; radio.app = APPS[k][0]; show(); if (radio.ac) setTimeout(() => radio.ac.suspend(), 250); });
+ui.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => tune(+b.dataset.st)));
+document.getElementById('mine').addEventListener('click', () => fileIn.click());
+fileIn.addEventListener('change', () => { if (fileIn.files.length) { radio.files = [...fileIn.files]; playFile(0); } fileIn.value = ''; });
+document.getElementById('off').addEventListener('click', () => { radio.on ? radioOff() : tapRadio(); });
+document.getElementById('close').addEventListener('click', () => openPanel(false));
+addEventListener('keydown', e => { if (e.key === 'Escape') openPanel(false); });
+links(); show();
+
+/* ───────── 불티·반짝이 입자 ───────── */
+const PN = 140, pp = new Float32Array(PN * 3), pc = new Float32Array(PN * 3), parts = Array.from({ length: PN }, () => ({ life: 0 })); let pi = 0;
+const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: .022, vertexColors: true, map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false })); pts.renderOrder = 3; pts.frustumCulled = false; scene.add(pts);
+const spawn = (x, y, z, vx, vy, vz, life, r, g, b, grav) => { parts[pi = (pi + 1) % PN] = { x, y, z, vx, vy, vz, life, max: life, r, g, b, grav }; };
+const ember = (n, f) => { for (let i = 0; i < n; i++) spawn(FX - .08 + Math.random() * .1, .2 + Math.random() * .15, -.42 + (Math.random() - .5) * .5, .15 + Math.random() * .8 * f, .35 + Math.random() * 1.1 * f, (Math.random() - .5) * .7 * f, .7 + Math.random() * 1.3, 4, 1.3, .25, f > .5 ? -.55 : .1); };
+const glitter = (n, sp) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, b = Math.random() * 2 - .6; spawn(0, 1.82, 0, Math.cos(a) * sp * Math.random(), b * sp * .7, Math.sin(a) * sp * Math.random(), 1.4 + Math.random() * 1.6, 2.4, 1.6, .7, -.35); } };
+
+/* ───────── 캠코더 후처리 ───────── */
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs.add(quad); quad.frustumCulled = false;
+const rt = (type = THREE.HalfFloatType, depth = false) => new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: depth, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+const RS = rt(THREE.HalfFloatType, true), B1 = rt(), B2 = rt(), SM = rt(); 
+let CA = rt(THREE.UnsignedByteType), CB = rt(THREE.UnsignedByteType);
+const pass = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 v;' + NOISE + f });
+const mBright = pass({ s: { value: null } }, 'uniform sampler2D s;void main(){vec3 c=min(texture2D(s,v).rgb,vec3(6.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.55,1.3,l),1.);}');
+const mBlur = pass({ s: { value: null }, d: { value: new THREE.Vector2() } }, 'uniform sampler2D s;uniform vec2 d;void main(){vec3 c=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float g=exp(-float(i*i)/22.);c+=texture2D(s,v+d*float(i)).rgb*g;w+=g;}gl_FragColor=vec4(c/w,1.);}');
+const mSmear = pass({ s: { value: null } }, 'uniform sampler2D s;void main(){vec3 c=vec3(0.);for(int i=0;i<90;i++)c+=max(texture2D(s,vec2(v.x,(float(i)+.5)/90.)).rgb-1.1,0.);gl_FragColor=vec4(c/90.,1.);}');
+const osdC = document.createElement('canvas'), osdT = new THREE.CanvasTexture(osdC); osdT.minFilter = osdT.magFilter = THREE.LinearFilter; osdT.generateMipmaps = false;
+const mComp = pass({ s: { value: RS.texture }, b: { value: B1.texture }, sm: { value: SM.texture }, o: { value: osdT }, prev: { value: null }, res: { value: new THREE.Vector2() }, t: uni.t, ex: { value: 1 }, nz: { value: SET.noise }, jit: { value: 0 } }, `
+uniform sampler2D s,b,sm,o,prev;uniform vec2 res;uniform float t,ex,nz,jit;
+vec3 tone(vec3 c){c*=ex;c=c*(1.+c*.1)/(1.+c*.8);c=min(c,1.);c=mix(c,c*c*(3.-2.*c),.5);return pow(max(c,0.),vec3(1./2.2));}
+vec3 g(vec2 p){vec3 c=texture2D(s,p).rgb+texture2D(b,p).rgb*.4+texture2D(sm,vec2(p.x,.5)).rgb*.05;return tone(c);}
+const vec3 Y=vec3(.299,.587,.114);
+void main(){
+  vec2 px=1./res;float fr=floor(t*30.);float ln=floor(v.y*res.y);
+  vec2 p=v;
+  p.x+=(vn(vec2(ln*.21,fr*.7))-.5)*px.x*.9*nz;                       // 줄 떨림
+  float band=fract(-t*.045);float bd=smoothstep(.035,0.,abs(v.y-band));
+  p.x+=bd*(h21(vec2(ln,fr))-.5)*px.x*3.*nz*jit;                      // 트래킹 띠
+  float bot=smoothstep(.022,.0,v.y);p.x+=bot*(vn(vec2(ln*.7,fr))*.09-.01)*nz;  // 헤드 전환 노이즈
+  vec3 c0=g(p),cl=g(p-vec2(px.x*1.3,0.)),cr=g(p+vec2(px.x*1.3,0.));
+  float y=dot(c0,Y)*.6+dot(cl+cr,Y)*.2;
+  y+=(dot(c0,Y)-dot(g(p-vec2(px.x*3.2,0.)),Y))*.16;                  // 과한 윤곽 보정
+  vec3 ch=vec3(0.);float w=0.;
+  for(int i=-3;i<=3;i++){vec3 c=g(p+vec2(float(i)*2.4-2.,.8)*px);float k=1.-abs(float(i))*.2;ch+=(c-dot(c,Y))*k;w+=k;}
+  vec3 c=y+ch/w*1.02;                                                // 색 번짐
+  float dk=1.-smoothstep(.0,.75,y);
+  float n=h21(gl_FragCoord.xy+mod(fr,61.)*vec2(17.1,9.7))-.5;
+  c+=n*(.035+.045*dk)*nz;
+  vec2 cg=floor(gl_FragCoord.xy/vec2(5.,2.));
+  c+=(vec3(h21(cg+mod(fr,53.)*3.1),h21(cg+mod(fr,47.)*5.3+9.),h21(cg+mod(fr,43.)*7.7+4.))-.5)*.05*dk*nz;
+  float dr=step(.99965,fract(sin(dot(vec3(floor(v.x*res.x/14.),ln,mod(fr,71.)),vec3(12.9898,78.233,37.719)))*43758.5453));c+=dr*.2*nz; // 드롭아웃
+  c+=bot*(h21(vec2(floor(gl_FragCoord.x/3.),ln+fr))-.35)*.35*nz+bd*n*.09*nz;
+  vec4 od=texture2D(o,vec2(p.x+px.x*.4,p.y));c=mix(c,od.rgb/max(od.a,.001),od.a*.9);
+  c=c*vec3(.965,.955,.93)+vec3(.022,.015,.018);                      // 들뜬 검정
+  vec2 q=v-.5;c*=1.-dot(q*vec2(1.,.85),q)*1.25;
+  vec3 pv=texture2D(prev,v).rgb;
+  gl_FragColor=vec4(mix(clamp(c,0.,1.),pv,.3),1.);                   // 촬상관 잔상
+}`);
+const mOut = pass({ sl: { value: 1 }, s: { value: null }, res: { value: new THREE.Vector2() } }, `uniform sampler2D s;uniform vec2 res;uniform float sl;
+void main(){vec2 u=v*res;vec2 f=fract(u-.5),i=floor(u-.5)+.5;f=mix(f,f*f*(3.-2.*f),.6);vec3 c=texture2D(s,(i+f)/res).rgb;
+float l=.5+.5*cos(v.y*res.y*3.14159);c*=1.-sl*(.10-.13*l);gl_FragColor=vec4(c,1.);}`);
+const draw = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(qs, qc); };
+
+/* 화면 글자 */
+let zoom = 1, zoomShow = 0, hintT = CAPTURE ? 0 : 7, osdKey = '';
+function drawOSD(T, now) {
+  const W = osdC.width, HH = osdC.height, S = Math.min(W, HH) / 300;
+  let h = now.getHours(), mi = String(now.getMinutes()).padStart(2, '0'); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12;
+  const colon = (T % 1) < .5 ? ':' : ' ', dot = (T % 1.6) < 1, z = zoomShow > 0, hint = hintT > 0;
+  const time = CAPTURE ? 'PM 11:52' : `${ap} ${String(h).padStart(2, ' ')}${colon}${mi}`;
+  const key = [time, dot, z && zoom.toFixed(2), hint, W, HH, fontOK].join('|'); if (key === osdKey) return; osdKey = key;
+  const g = osdC.getContext('2d'); g.clearRect(0, 0, W, HH);
+  const txt = (s, x, y, size, al = 'left', font = 'VT323,"Courier New",monospace') => { g.font = `${size * S}px ${font}`; g.textAlign = al; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(20,10,8,.75)'; g.lineWidth = 2.6 * S; g.strokeText(s, x, y); g.fillStyle = '#f1e6d2'; g.fillText(s, x, y); };
+  const by = HH * .835, L = 26 * S, Rr = W - 26 * S;    // 잠금화면 아래 버튼과 겹치지 않는 높이
+  txt(time, L, by - 19 * S, 23); txt(SET.date, L, by, 23);
+  txt('SP', Rr, by, 23, 'right');
+  if (dot) { g.fillStyle = '#d8372a'; g.beginPath(); g.arc(Rr - 37 * S, by - 25 * S, 4.2 * S, 0, 7); g.fill(); }
+  txt('REC', Rr, by - 19 * S, 23, 'right');
+  if (z) { const a = W * .3, bb = W * .7, y = HH * .74; txt('W', a - 8 * S, y + 5 * S, 19, 'right'); txt('T', bb + 8 * S, y + 5 * S, 19); g.fillStyle = '#f1e6d2'; g.fillRect(a, y - 1, bb - a, 2 * S); g.fillRect(a + (bb - a) * (zoom - 1) / 1.6 - 2 * S, y - 6 * S, 5 * S, 12 * S); }
+  if (hint) txt('라디오, 불, 별, 산타, TV를 눌러보세요', W / 2, HH * .895, 13.5, 'center', '"Apple SD Gothic Neo","Noto Sans KR",sans-serif');
+  osdT.needsUpdate = true;
+}
+let fontOK = 0; document.fonts?.load('23px VT323').then(() => { fontOK = 1; }).catch(() => {});
+
+/* ───────── 크기 ───────── */
+let lw = 0, lh = 0, tanV = 1;
+function resize() {
+  const w = innerWidth || 390, h = innerHeight || 844, k = SET.lines / Math.min(w, h);
+  lw = Math.round(w * k); lh = Math.round(h * k);
+  const max = CAPTURE ? 4000 : 2200, d = Math.min(devicePixelRatio || 1, max / Math.max(w, h));
+  renderer.setPixelRatio(d); renderer.setSize(w, h, false);
+  RS.setSize(lw, lh); CA.setSize(lw, lh); CB.setSize(lw, lh); B1.setSize(lw >> 2, lh >> 2); B2.setSize(lw >> 2, lh >> 2); SM.setSize(lw >> 1, 1);
+  osdT.dispose(); osdC.width = lw * 2; osdC.height = lh * 2; osdKey = '';
+  mComp.uniforms.res.value.set(lw, lh); mOut.uniforms.res.value.set(lw, lh);
+  mOut.uniforms.sl.value = clamp((h * d / lh * 2 - 2.6) / 1.4, 0, 1); camera.aspect = w / h; tanV = Math.min(clamp(.465 / camera.aspect, .5, 1.03), .92 / camera.aspect);
+}
+addEventListener('resize', resize); resize();
+
+/* ───────── 손짓 ───────── */
+const look = { x: 0, y: 0, tx: 0, ty: 0, gx: 0, gy: 0 };
+const st = { fire: .85, star: 0, tv: 0, sway: 0, swayV: 0, sa: 0, saV: 0, nod: 0, nodV: 0, flash: 0 };
+const hitM = new THREE.MeshBasicMaterial({ visible: false }), hits = [];
+const hit = (geo, x, y, z, fn) => { const m = new THREE.Mesh(geo, hitM); m.position.set(x, y, z); m.userData.fn = fn; scene.add(m); m.updateMatrixWorld(); hits.push(m); };
+const sph = r => new THREE.SphereGeometry(r, 12, 8);
+hit(sph(.24), 0, 1.82, 0, () => { st.star = 1; glitter(34, .9); });
+hit(new THREE.ConeGeometry(.66, 1.45, 12), 0, .9, 0, () => { st.swayV += .55; glitter(10, .5); });
+hit(sph(.34), -.45, .3, .76, () => { st.saV += 4.2; });
+hit(new THREE.BoxGeometry(.52, .36, .34), .36, .97, -1.24, () => tapRadio());
+hit(new THREE.BoxGeometry(.85, .62, .55), .52, .47, -1.24, () => { st.tv = st.tv > .5 ? .5 : 5; });
+hit(new THREE.BoxGeometry(.9, 1.1, 1.5), FX, .5, -.42, () => { st.fire = Math.min(1.25, st.fire + .42); st.flash = 1; ember(34, 1); });
+const ray = new THREE.Raycaster(), ptr = new Map(); let moved = 0, pinch = 0, down = 0;
+function tap(x, y) { ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera); const h = ray.intersectObjects(hits)[0]; if (h) { h.object.userData.fn(); hintT = Math.min(hintT, 1.5); return true; } }
+canvas.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) { moved = 0; down = performance.now(); } else moved = 99; pinch = 0; try { canvas.setPointerCapture(e.pointerId); } catch {} });
+canvas.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
+  if (ptr.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { const k = 1 / Math.min(innerWidth, 500); look.tx = clamp(look.tx + dx * k * .9, -.42, .42); look.ty = clamp(look.ty + dy * k * .7, -.4, .4); } }
+  else { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) setZoom(zoom * d / pinch); pinch = d; }
+});
+const setZoom = z => { zoom = clamp(z, 1, 2.6); zoomShow = 1.6; };
+const up = e => { if (ptr.delete(e.pointerId) && e.type === 'pointerup' && moved < 9 && performance.now() - down < 600) { tap(e.clientX, e.clientY); gyro(); } pinch = 0; };
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+canvas.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+/* 폰 기울이기: 브라우저가 허용할 때만 */
+let gyroOn = false, g0 = null;
+function gyro() {
+  if (gyroOn || CALM || typeof DeviceOrientationEvent === 'undefined') return; gyroOn = true;
+  const go = () => addEventListener('deviceorientation', e => { if (e.gamma == null) return; g0 ??= [e.gamma, e.beta]; g0[0] += (e.gamma - g0[0]) * .004; g0[1] += (e.beta - g0[1]) * .004; look.gx = clamp((e.gamma - g0[0]) * .006, -.14, .14); look.gy = clamp((e.beta - g0[1]) * .005, -.1, .1); });
+  if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then(r => r === 'granted' && go()).catch(() => {}); else go();
+}
+
+/* ───────── 한 프레임 ───────── */
+const n1 = (t, k) => { const i = Math.floor(t), f = t - i, h = n => { const s = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }, u = f * f * (3 - 2 * f); return h(i) * (1 - u) + h(i + 1) * u; };
+const UP = new THREE.Vector3(0, 1, 0), corner = new THREE.Vector3(), m4 = new THREE.Matrix4();
+const lvl = new Uint8Array(512);
+let T = 0, expo = 1, emberAcc = 0;
+/* 렌더링해 둔 그림 밖으로 나가지 않는 만큼만 카메라를 돌린다 */
+function aim(yaw, pitch, roll) {
+  const tv = tanV / zoom, th = tv * camera.aspect;
+  const set = k => { camera.quaternion.copy(BQ); camera.rotateOnWorldAxis(UP, yaw * k); camera.rotateX(pitch * k); camera.rotateZ(roll * k); };
+  const ok = () => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => { corner.set(a * th, b * tv, -1).applyQuaternion(camera.quaternion).applyMatrix3(BI); return corner.z < 0 && Math.abs(corner.x / corner.z) < TAN.x && Math.abs(corner.y / corner.z) < TAN.y; });
+  set(1); if (!ok()) { let a = 0, b = 1; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; set(m); ok() ? a = m : b = m; } set(a); }
+  camera.fov = 2 * Math.atan(tv) * 180 / Math.PI; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  room.uniforms.iv.value.setFromMatrix4(m4.makeRotationFromQuaternion(camera.quaternion)); room.uniforms.th.value.set(th, tv);
+}
+function step(dt, now = new Date()) {
+  T += dt; uni.t.value = T % 600;
+  const spring = (a, v, k, d) => { st[v] += (-st[a] * k - st[v] * d) * dt; st[a] += st[v] * dt; };
+  st.fire += (SET.fireRest - st.fire) * (1 - Math.exp(-dt / (st.fire > 1 ? 5 : SET.fireFade)));
+  st.star *= Math.exp(-dt * 1.1); st.flash *= Math.exp(-dt * 2.2); st.tv = Math.max(0, st.tv - dt);
+  spring('sway', 'swayV', 60, 1.6); spring('sa', 'saV', 95, 2.6);
+  hintT = Math.max(0, hintT - dt); zoomShow = Math.max(0, zoomShow - dt);
+
+  const F = st.fire, fl = .68 + .34 * n1(T * 6, 1) + .14 * (n1(T * 15, 2) - .5) + .22 * (n1(T * 1.7, 3) - .5), power = F * fl * (1 + st.flash * .5);
+  const SB = 1 + .06 * Math.sin(T * 1.9) + .05 * (n1(T * 3, 9) - .5) + st.star * 1.5, U = room.uniforms;
+  uni.fire.value = Math.min(1.1, F); uni.tv.value = st.tv;
+  U.kf.value = SET.fireLight * .35 * power; U.ks.value = SET.starLight * .25 * SB; U.fm.value = CALM ? .5 : clamp(n1(T * 4.5, 5) * 1.5 - .25, 0, 1);
+  U.sway.value = st.sway * .8; U.sa.value = st.sa * .32;
+  if (radio.mode === 'st' || radio.mode === 'file') { const d = lvl; radio.r?.an.getByteTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x - 128)); radio.level += (m / 128 - radio.level) * .3; } else radio.level *= .9;
+  dialU.on.value += ((radio.on ? .8 + radio.level * .5 : 0) - dialU.on.value) * (1 - Math.exp(-dt * 6)); dialU.pos.value += ((radio.mode === 'file' ? .82 : radio.mode === 'app' || radio.mode === 'apple' ? .95 : .2 + radio.st * .2) - dialU.pos.value) * (1 - Math.exp(-dt * 7));
+  glow.scale.setScalar(1.0 + st.star * .7); glow.material.color.setRGB(.80, .45, .155).multiplyScalar(SB);
+
+  emberAcc += dt * (1 + F * 2.2); while (emberAcc > 1) { emberAcc--; ember(1, .3); }
+  parts.forEach((p, i) => { if (p.life > 0) { p.life -= dt; p.vy += p.grav * dt; p.vx *= 1 - dt * .9; p.vz *= 1 - dt * .9; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < .03) p.y = .03; } const k = p.life > 0 ? Math.min(1, p.life / p.max * 1.6) * (.6 + .4 * Math.sin(p.life * 23 + i)) : 0; pp.set(k ? [p.x, p.y, p.z] : [0, -9, 0], i * 3); pc.set(k ? [p.r * k, p.g * k, p.b * k] : [0, 0, 0], i * 3); });
+  pg.attributes.position.needsUpdate = pg.attributes.color.needsUpdate = true;
+
+  if (!ptr.size) { const k = Math.exp(-dt * .35); look.tx *= k; look.ty *= k; } // 손을 떼면 천천히 돌아온다
+  const e = 1 - Math.exp(-dt * 5); look.x += (look.tx + look.gx - look.x) * e; look.y += (look.ty + look.gy - look.y) * e;
+  const hh = CALM ? 0 : .007; aim(look.x + (n1(T * .5, 11) - .5) * hh, look.y + (n1(T * .43, 12) - .5) * hh, .008 + (n1(T * .3, 13) - .5) * hh);
+
+  expo += (1.05 / (1 + st.star * .5 + st.flash * .15) * (1.14 - .16 * F) - expo) * (1 - Math.exp(-dt * 2.5)); mComp.uniforms.ex.value = expo;
+  mComp.uniforms.jit.value = CALM ? 0 : 1; drawOSD(T, now);
+  renderer.setRenderTarget(RS); renderer.render(scene, camera);
+  mBright.uniforms.s.value = RS.texture; draw(mBright, B1);
+  mSmear.uniforms.s.value = B1.texture; draw(mSmear, SM);
+  for (const k of [1, 2, 3.2]) { mBlur.uniforms.s.value = B1.texture; mBlur.uniforms.d.value.set(k / B1.width, 0); draw(mBlur, B2); mBlur.uniforms.s.value = B2.texture; mBlur.uniforms.d.value.set(0, k / B1.height); draw(mBlur, B1); }
+  mComp.uniforms.prev.value = CB.texture; draw(mComp, CA);
+  mOut.uniforms.s.value = CA.texture; draw(mOut, null); [CA, CB] = [CB, CA];
+}
+
+if (CAPTURE) { msg.remove(); window.xmas = { step, tap, st, renderer, setZoom, look, camera, radio, makeRadio, STATIONS, playFrom, pump, dialU }; }
+else {
+  let last = 0; const gap = 1000 / SET.fps;
+  const loop = n => { requestAnimationFrame(loop); if (n - last < gap - 3) return; const dt = Math.min(.1, (n - last) / 1000 || .033); last = n; step(dt); msg.remove(); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
